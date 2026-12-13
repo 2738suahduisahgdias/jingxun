@@ -9,7 +9,7 @@ RESULT=ROOT/'overlap.json'
 def sample(row,step):
  p,stamp,dur,w,h=row
  if not safe(p,stamp):return None
- cmd=['/usr/local/bin/ffmpeg','-v','error','-nostdin','-protocol_whitelist','file','-threads','2','-filter_threads','1','-i',p,'-map','0:V:0','-an','-sn','-vf',f'fps=1/{step}:round=near,scale=24:14:flags=area','-frames:v','600','-pix_fmt','rgb24','-f','rawvideo','pipe:1']
+ cmd=['ffmpeg','-v','error','-nostdin','-protocol_whitelist','file','-threads','2','-filter_threads','1','-i',p,'-map','0:V:0','-an','-sn','-vf',f'fps=1/{step}:round=near,scale=24:14:flags=area','-frames:v','600','-pix_fmt','rgb24','-f','rawvideo','pipe:1']
  try:
   r=subprocess.run(cmd,capture_output=True,timeout=120)
   if r.returncode or not r.stdout or not safe(p,stamp):return None

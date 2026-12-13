@@ -10,9 +10,9 @@ function localDashboard(){
  if(!live)return banner('本地全库与后台说明请从本机服务打开。')
  const st=inventory.status,paused=st.paused==='1'
  return '<p class="autoSyncInfo alert">'+esc(ingest.message())+'</p>'+stepTitle('本机视频库','已编目 '+compact(base.length)+' 条视频，未移动原片。进度为本机索引实时读数。',btn('刷新进度','vxProgress','time','line')+btn(paused?'继续分析':'暂停分析','vxPause:'+(paused?0:1),'settings','line')+btn('知识图谱','go:graph','graph','primary'))+
- '<div class="vxProgress">'+block('新增视频分析',compact(st.ready)+' 条已入库 · '+compact(st.covers)+' 张封面 · '+compact(st.analyzed)+' 条已提取画面向量')+'<progress max="'+(st.ready||1)+'" value="'+(st.analyzed||0)+'"></progress><p>'+esc(paused?'已请求暂停':st.phase||'等待处理')+' · 新增索引点 '+compact(st.frames)+' 个。首帧完成后按 12 秒间隔继续分析。旧库 64 条相机素材另有 3,230 个索引点。</p></div>'+
+ '<div class="vxProgress">'+block('新增视频分析',compact(st.ready)+' 条已入库 · '+compact(st.covers)+' 张封面 · '+compact(st.analyzed)+' 条已提取画面向量')+'<progress max="'+(st.ready||1)+'" value="'+(st.analyzed||0)+'"></progress><p>'+esc(paused?'已请求暂停':st.phase||'等待处理')+' · 新增索引点 '+compact(st.frames)+' 个。首帧完成后按 12 秒间隔继续分析。</p></div>'+
  drives.map(d=>{let list=base.filter(a=>a.drive===d);return block(d,compact(list.length)+' 条视频 · '+compact(new Set(list.map(a=>a.path||a.dir)).size)+' 个目录',btn('查看素材','vxDrive:'+encodeURIComponent(d),'right','text'))}).join('')+
- banner('接盘或新增视频后，目录与 AI 分类自动更新。仅云端、受保护和无法确认视频轨的文件未入库。实际断盘后仍可查看已生成的封面和说明。下方断盘按钮仅用于原型演练。')
+ banner('接盘或新增视频后，目录与 AI 分类自动更新。仅云端、受保护和无法确认视频轨的文件未入库。实际断盘后仍可查看已生成的封面和说明。')
 }
 function descriptionHits(q){
  return Object.values(inventory.notes).filter(n=>n.body.toLowerCase().includes(q)&&videoMap.has(n.v)).map(n=>({...find(n.v),why:'个人说明 · '+n.body.slice(0,45)}))
@@ -408,7 +408,7 @@ function drawGraph(preserve=false){
  renderRail()
 }
 function vxReport(){
- popup('五模块完成度',banner('本次 25 个工作流共 15.5 分（62%）。每个模块抽测 5 项。可用计 1 分，部分可用计 0.5 分，缺失或仅有演示计 0 分。')+
+ popup('历史评审 · D05 五模块完成度',banner('本次 25 个工作流共 15.5 分（62%）。每个模块抽测 5 项。可用计 1 分，部分可用计 0.5 分，缺失或仅有演示计 0 分。')+
  block('Eagle · 素材收集与整理　4 / 5','批量收集链接、目录、标签与规则，缺少浏览器扩展。')+
  block('Peakto · 海量素材与硬盘管理　3.5 / 5','多盘编目、只读引用和按盘筛选可用，断盘恢复与增量扫描仍有限。')+
  block('Jumper · 视频内容深度检索　2.5 / 5','支持文字与相似画面查找，新增素材的画面索引仍在生成，未接入全库语音和剪辑软件。')+

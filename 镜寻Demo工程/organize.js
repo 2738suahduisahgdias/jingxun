@@ -135,7 +135,7 @@ function orgLinkSave(l){
 
 const tracks=DATA.audio.map(([v,root,rel,size,,dur])=>{
  const file=rel.split('/').pop(),fmt=file.split('.').pop().toUpperCase(),dir=[root,...rel.split('/').slice(0,-1)].join(' / '),category=fmt==='MID'?'MIDI':root==='口播伴奏'?'口播伴奏':/音效|氛围音|重音/.test(rel)?'音效':'音乐'
- return {v,id:v,root,dir,file,title:file.slice(0,file.lastIndexOf('.')),dur,fmt,category,drive:'Media',origin:'音乐',audio:true,size,frames:[[v,0]],t:0}
+ return {v,id:v,root,dir,file,title:file.slice(0,file.lastIndexOf('.')),dur,fmt,category,drive:DATA.musicRoots?.[root]?.match(/^\/Volumes\/([^/]+)/)?.[1]||'Macintosh HD',origin:'音乐',audio:true,size,frames:[[v,0]],t:0}
 })
 const trackMap=new Map(tracks.map(a=>[a.v,a]))
 icons.music='M9 17V5l11-2v13M9 9l11-2M9 17a3.5 3 0 1 1-7 0 3.5 3 0 0 1 7 0M20 16a3.5 3 0 1 1-7 0 3.5 3 0 0 1 7 0'
@@ -215,7 +215,7 @@ function orgForm(ids){
  (single?'<h3>'+esc(r.title)+'</h3><p>'+esc(r.url||r.a?.dir)+'</p>':banner('仅追加勾选目录及标签，已有记录保留。'))+
  field(single?'整条素材标签 · 逗号分隔':'追加标签',input('oeTags','例如 美食，黄金开头',e.tags.join('，')))+
  '<div class="oxTags">'+O.tags.filter(d=>!['素材来源','使用状态','授权状态'].includes(d.group)).slice(0,12).map(t=>badge(t.name,'oxAppend:'+encodeURIComponent(t.name))).join('')+'</div>'+
- (suggestions.length?'<div class="oxSuggestion"><p>'+icon('spark')+' AI 建议演示 · 根据标题、笔记和样例词匹配</p><div class="oxTags">'+suggestions.map(t=>badge('+ '+t,'oxAppend:'+encodeURIComponent(t))).join('')+btn('全部采纳','oxAccept','','text')+'</div></div>':'')+
+ (suggestions.length?'<div class="oxSuggestion"><p>'+icon('spark')+' 根据标题、笔记和标签推荐</p><div class="oxTags">'+suggestions.map(t=>badge('+ '+t,'oxAppend:'+encodeURIComponent(t))).join('')+btn('全部采纳','oxAccept','','text')+'</div></div>':'')+
  '<div class="oxLegend">虚拟目录 · 可多选</div>'+
  '<div class="oxDirs">'+[...O.folders].sort((a,b)=>Number(e.dirs.includes(b.id))-Number(e.dirs.includes(a.id))||Number(suggestedDirs.includes(b))-Number(suggestedDirs.includes(a))).map(f=>'<label><input type="checkbox" name="od" value="'+f.id+'" '+(e.dirs.includes(f.id)?'checked':'')+'>'+esc(folderPath(f.id))+(suggestedDirs.includes(f)?' <small>推荐</small>':'')+'</label>').join('')+'</div>'+
  (single?'<div class="oxRating">'+pickList('oeRate','未评分',[1,2,3,4,5].map(i=>[i,'★'.repeat(i)]),e.rate)+'<label><input type="checkbox" id="oeDup" '+(e.dup?'checked':'')+'> 标记疑似重复</label></div>':'')+

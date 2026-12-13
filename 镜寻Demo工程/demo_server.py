@@ -7,10 +7,10 @@ sys.path.insert(0,str(BASE.parent/'镜寻'))
 import core,search,server
 import library_api as lib
 import content_api as ca
-import trash_api
+import trash_api,operations
 from PIL import Image
 from core import np
-PORT=17864
+PORT=int(os.environ.get('JX_PORT','17864'))
 URL='http://127.0.0.1:'+str(PORT)
 paths=json.loads((BASE/'paths.json').read_text())
 def ro():
@@ -26,7 +26,7 @@ def get():
  with mutex:
   if engine is None:
    engine=search.Search(core.CLIP())
-   engine.prepare_labels()
+   if paths:engine.prepare_labels()
    with ro() as c:engine.vectors(c)
   return engine
 def similar(ref,raw):
@@ -68,6 +68,7 @@ class Demo(server.Handler):
   loc=urllib.parse.urlsplit(self.path)
   args={k:v[0] for k,v in urllib.parse.parse_qs(loc.query).items()}
   i=int(args.get('id',0))
+  if loc.path.startswith('/ops/'):return operations.handle(self,URL,loc.path[5:])
   if loc.path=='/ai':return self.send(ca.public_state())
   if loc.path=='/ai-edit':return ca.edit(self,URL)
   if loc.path=='/scan-status':return self.send(ca.watch.status())
@@ -89,7 +90,7 @@ class Demo(server.Handler):
   if loc.path=='/cleanup-trash':return trash_api.handle(self,URL,ca.watch)
   if loc.path=='/compare':return self.send(ca.audit())
   if loc.path=='/':
-   data=lib.inject((BASE.parent/'镜寻2.0-交互Demo.html').read_bytes())
+   data=lib.page()
    self.send_response(200)
    self.send_header('Content-Type','text/html;charset=utf-8')
    self.send_header('Cache-Control','no-store')
@@ -106,8 +107,12 @@ class Demo(server.Handler):
    if i>=100000 and not lib.pathinfo(i):return self.send({},code=404)
    with lib.connect() as c:rows=[dict(r) for r in c.execute('select * from history where v=? order by rev desc limit 30',(i,))]
    return self.send({'items':rows})
+  if loc.path=='/offline':
+   p=BASE/'D05/offline'/f'{i}.mp4'
+   if not (str(i) in paths or lib.pathinfo(i)) or not p.is_file() or p.is_symlink():return self.send({},code=404)
+   return self.stream(str(p))
   if loc.path in ('/media','/compat') and i>=100000:
-   row=lib.pathinfo(i)
+   row=lib.playback(i)
    if not row or not lib.safe(row['path'],row['stamp']):return self.send({},code=409)
    if loc.path=='/compat':
     t=max(0,min(row['dur'],float(args.get('t','0'))))
@@ -120,7 +125,9 @@ class Demo(server.Handler):
    return self.send(b'<svg xmlns="http://www.w3.org/2000/svg" width="320" height="180"><rect width="320" height="180" fill="#293245"/><path d="M150 76v28l24-14z" fill="#92a9d0"/></svg>','image/svg+xml')
   if loc.path=='/search':
    q=args.get('q','')[:150]
-   return self.send(lib.extend(q,get().query(q),get()))
+   r=lib.extend(q,get().query(q),get())
+   if q:r['evidence']=operations.evidence(q)
+   return self.send(r)
   if loc.path=='/similar':
    raw=None
    if not i:
@@ -154,9 +161,10 @@ if __name__=='__main__':
     subprocess.run(['open',URL]);sys.exit(0)
   except Exception:pass
  srv=LocalServer(('127.0.0.1',PORT),Demo)
- print('镜寻 2.0 本机版',URL,'按 Control + C 退出',flush=True)
+ print('镜寻 2.1 本机版',URL,'按 Control + C 退出',flush=True)
  if '--open' in sys.argv:subprocess.Popen(['open',URL])
  ca.launch()
+ threading.Thread(target=lib.page,daemon=True).start()
  threading.Thread(target=get,daemon=True).start()
  threading.Thread(target=lib.monitor,daemon=True).start()
  try:srv.serve_forever()

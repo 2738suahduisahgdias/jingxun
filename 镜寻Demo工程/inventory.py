@@ -5,7 +5,8 @@ D=Path(__file__).resolve().parent
 EXT=set('mp4 m4v mov mkv avi mpv mpeg mpg m2v webm wmv mts m2ts 3gp 3g2 3gpp 3gpp2 flv f4v mxf vob ogv asf rm rmvb ts m2t m2p mpeg4 mp4v divx dv mod tod vro y4m qt m1v 264 265 h264 h265 hevc r3d braw insv 360 m4s lrf lrv'.split())
 IGNORE=set('node_modules .git .venv __pycache__ .Trash .Trashes .Spotlight-V100 .fseventsd .DocumentRevisions-V100 .TemporaryItems $RECYCLE.BIN $Recycle.Bin Caches cache Cache GPUCache SteamLibrary SteamLibrary-mac site-packages DerivedData RenderCache CacheClip'.split())|{'System Volume Information','Render Files','Proxy Media','Optimized Media','System Volume Information','Media Cache Files'}
 HOME=Path.home()
-roots=[HOME,Path('/Users/Shared')]+[Path('/Volumes')/n for n in ('Media','Archive','Camera','Workspace','BOOTCAMP')]
+roots=[HOME,Path('/Users/Shared')]
+if os.environ.get('JX_ISOLATED_ROOT'):roots=[Path(os.environ['JX_ISOLATED_ROOT']).resolve()]
 
 LIBS=('CloudStorage','Mobile Documents','Containers','Group Containers','Application Support')
 def allowed(path,root):
@@ -68,3 +69,8 @@ def scan(root,save=True,*,start=None,emit=None,abort=None):
 if __name__=='__main__':
  with concurrent.futures.ThreadPoolExecutor(5) as pool:allroots=list(pool.map(scan,roots))
  print('total',sum(len(r['files']) for r in allroots))
+
+def nas():
+ config=D/'nas.json'
+ if not config.exists():return []
+ return [Path(x) for x in json.loads(config.read_text()) if isinstance(x,str) and Path(x).parent==Path('/Volumes') and Path(x).is_mount() and '..' not in Path(x).parts]

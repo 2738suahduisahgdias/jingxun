@@ -18,3 +18,10 @@
 ._*
 **/.packages/
 **/models/
+!/安装镜寻.command
+!/install.py
+!/smoke.py
+!/镜寻Demo工程/vision.m
+!/extension/manifest.json
+!/extension/capture.js
+!/镜寻Demo工程/jx.py

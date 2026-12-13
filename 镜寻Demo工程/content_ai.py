@@ -87,7 +87,7 @@ def batch(c,col,limit):
     left join seen s on s.fid=m.id where coalesce(s.{col},0)=0 order by m.id limit ?""",
     (limit-len(rows),)).fetchall())
  for i,t in enumerate([3,20,37,56,76]):
-  if len(rows)>=limit:break
+  if '65' not in OLD or len(rows)>=limit:break
   if not c.execute(f'select 1 from seen where fid=? and {col}=1',(4000+i,)).fetchone():
    rows.append((4000+i,65,t,(D/('voice-%d.jpg'%t)).read_bytes()))
  if len(rows)<limit:rows.extend(source(False,limit-len(rows)))
@@ -135,10 +135,12 @@ class Concept:
   self.embeds=np.load(path)
   shift=P/('bias-'+sig+'.npy')
   if not shift.exists():
-   with connect() as d:arr=np.stack([np.frombuffer(row[0],'<f4') for row in d.execute('select vec from frames where vec is not null limit 4000')])
+   with connect() as d:arr=[np.frombuffer(row[0],'<f4') for row in d.execute('select vec from frames where vec is not null limit 4000')]
    with sqlite3.connect((D/'sample.sqlite').as_uri()+'?immutable=1&mode=ro',uri=True) as d:
-    old=np.stack([np.frombuffer(row[0],'<f4') for row in d.execute('select vec from frames')])
-   center=(arr.mean(0)+old.mean(0))/2@self.embeds.T
+    old=[np.frombuffer(row[0],'<f4') for row in d.execute('select vec from frames')]
+   if len(arr)+len(old)<32:
+    self.bias=np.zeros(len(self.labels));return
+   center=np.mean([np.mean(x,axis=0) for x in (arr,old) if x],axis=0)@self.embeds.T
    np.save(shift,(center-center.mean())*.77)
   self.bias=np.load(shift)
  def process(self,c,rows):

@@ -75,7 +75,7 @@ def frames(r,tick=None):
  if r['proxy'] and safe(r['proxy'],r['proxystamp']):
   n,d,w,h,codec,_=probe(r['proxy'])
   if n>=0 and codec=='h264' and abs(d-r['dur'])<.6:src=r['proxy']
- cmd=['/usr/local/bin/ffmpeg','-nostdin','-v','error','-threads','2','-filter_threads','1','-protocol_whitelist','file','-i',src,'-map','0:V:0','-an','-sn','-vf','fps=1/12:start_time=0:round=up:eof_action=pass,scale=320:180:force_original_aspect_ratio=decrease:flags=fast_bilinear,pad=320:180:(ow-iw)/2:(oh-ih)/2','-pix_fmt','rgb24','-f','rawvideo','-']
+ cmd=['ffmpeg','-nostdin','-v','error','-threads','2','-filter_threads','1','-protocol_whitelist','file','-i',src,'-map','0:V:0','-an','-sn','-vf','fps=1/12:start_time=0:round=up:eof_action=pass,scale=320:180:force_original_aspect_ratio=decrease:flags=fast_bilinear,pad=320:180:(ow-iw)/2:(oh-ih)/2','-pix_fmt','rgb24','-f','rawvideo','-']
  with subprocess.Popen(cmd,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,bufsize=0) as proc:
   try:
    t=0

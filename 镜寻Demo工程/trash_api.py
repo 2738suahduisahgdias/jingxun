@@ -15,6 +15,9 @@ _old_paths={row[0] for row in OLD.values()}
 def inspect(row, *, reject_links=False):
     if not row or not safe(row['path'],row['stamp']):
         raise Refused('文件已变化或不在线，请检查硬盘后重新核对。')
+    import inventory
+    from pathlib import Path
+    if any(Path(row['path']).is_relative_to(r) for r in inventory.nas()):raise Refused('共享目录只读')
     s=os.lstat(row['path'])
     if not stat.S_ISREG(s.st_mode) or getattr(s,'st_flags',0)&0x40000000:
         raise Refused('只能移动本地可读的普通视频文件。')

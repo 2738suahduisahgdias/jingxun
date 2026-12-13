@@ -10,7 +10,7 @@ def membership(c):
 def status(c):
  counters={r[0]:r[1] for r in c.execute("select state,count(*) from media where state!='trashed' group by state")}
  count=c.execute("select count(*),count(distinct case when vec is not null then v end),sum(t=0) from frames where v not in (select v from media where state='trashed')").fetchone()
- return dict(counters,base=len(OLD),frames=count[0],analyzed=count[1],covers=count[2] or 0,**dict(c.execute("select k,val from control where k not glob 'restore:*'")))
+ return dict(counters,base=len(OLD),frames=count[0],analyzed=count[1],covers=count[2] or 0,**dict(c.execute("select k,val from control where k not glob 'restore:*' and k not glob 'fp:*'")))
 def media_row(r):
  p=Path(r['path']);drive=p.parts[2] if p.parts[1]=='Volumes' else 'Macintosh HD'
  return [r['v'],p.name,str(p.parent),drive,r['size'],r['dur'],r['w'],r['h'],r['codec'],bool(r['proxy'])]
@@ -60,6 +60,11 @@ def catalog():
 def inject(raw):
  data=json.dumps(catalog(),ensure_ascii=False,separators=(',',':')).replace('<','\\u003c').encode()
  return raw.replace(b'<script>const DATA=',b'<script>window.JXC='+data+b';const DATA=',1)
+def playback(i):
+ row=pathinfo(i)
+ if not row or safe(row['path'],row['stamp']):return row
+ with connect() as c:other=c.execute('select val from control where k=?',('alias:'+str(i),)).fetchone()
+ return pathinfo(int(other[0])) if other else row
 def pathinfo(i):
  with connect() as c:r=c.execute("select * from media where v=? and state='ready'",(i,)).fetchone()
  return r
@@ -154,3 +159,23 @@ def monitor():
       wake.clear();continue
   except BlockingIOError:pass
   time.sleep(12)
+
+# Keep only the current local page in memory. New frames and AI revisions arrive
+# over /sync. A change of media membership or notes invalidates the whole page.
+_page_lock=threading.Lock()
+_page=None
+def page_key(path):
+ with connect() as c:
+  c.execute('begin')
+  total=c.execute("select count(*),max(v) from media where state='ready'").fetchone()
+  notes=c.execute('select count(*),sum(rev) from descriptions').fetchone()
+  restored=c.execute("select max(cast(val as integer)) from control where k glob 'restore:*'").fetchone()[0]
+ return (path.stat().st_mtime_ns,tuple(total),tuple(notes),restored)
+def page():
+ global _page
+ path=D.parent/'镜寻2.0-交互Demo.html'
+ with _page_lock:
+  key=page_key(path)
+  if not _page or key!=_page[0]:
+   _page=(key,inject(path.read_bytes()))
+  return _page[1]

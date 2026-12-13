@@ -3,7 +3,9 @@ from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor
 import subprocess, hashlib, json, collections, os
 D=Path(__file__).resolve().parent
-roots=[D.parent/'口播伴奏',Path('/Volumes/Media/AI/音乐素材')]
+config=D/'music-roots.json'
+roots=[Path(p).expanduser().resolve() for p in json.loads(config.read_text())] if config.exists() else [Path.home()/'Music'/'音乐素材',Path.home()/'Music'/'口播伴奏']
+if len(set(p.name for p in roots))!=len(roots):raise ValueError('音乐目录名称不可重复')
 def afduration(p):
     import re
     try:
@@ -18,7 +20,7 @@ def inspect(pair):
     duration=0
     if p.suffix.lower()!='.mid':
         try:
-            duration=round(float(subprocess.check_output(['/usr/local/bin/ffprobe','-v','error','-protocol_whitelist','file','-show_entries','format=duration','-of','default=nw=1:nk=1',str(p)],timeout=10,stderr=subprocess.DEVNULL)),3)
+            duration=round(float(subprocess.check_output(['ffprobe','-v','error','-protocol_whitelist','file','-show_entries','format=duration','-of','default=nw=1:nk=1',str(p)],timeout=10,stderr=subprocess.DEVNULL)),3)
         except Exception:
             duration=afduration(p)
     return [code,root.name,rel,st.st_size,str(st.st_mtime_ns),duration]
@@ -29,7 +31,7 @@ if __name__=='__main__':
         for n,row in enumerate(pool.map(inspect,files)):
             out.append(row)
             if n%500==0: print('indexed',n,flush=True)
-    assert len(set(r[0] for r in out))==len(files)>0
+    assert len(set(r[0] for r in out))==len(files)
     print(collections.Counter(Path(r[2]).suffix for r in out if not r[5]),len(files))
     tmp=D/'D03/audio.tmp'
     tmp.write_text(json.dumps(out,ensure_ascii=False,allow_nan=False))

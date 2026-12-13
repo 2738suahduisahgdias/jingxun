@@ -6,6 +6,7 @@ from local_catalog import D,OLD,connect,safe
 from time import monotonic as now
 
 def mount_roots():
+ if os.environ.get('JX_ISOLATED_ROOT'):return []
  """Only browsable local disk filesystems. Skip SMB, disk images and backup volumes."""
  raw=subprocess.check_output(['/sbin/mount'],timeout=5).decode('utf8','replace')
  paths=[]
@@ -185,6 +186,7 @@ class Watch:
   while True:
    try:
     paths=[r for r in inventory.roots if r.parent!=Path('/Volumes')]+list(mount_roots())
+    if not os.environ.get('JX_ISOLATED_ROOT'):paths+=inventory.nas()
     online={}
     for r in paths:
      try:

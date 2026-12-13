@@ -84,7 +84,7 @@ function musicOpen(v,at=0,end=null){
  const a=trackMap.get(v)
  if(!a)return flash('未找到音频')
  if(a.fmt==='MID')return orgForm(['v'+v])
- if(offline(a))return flash('请先在硬盘与任务中恢复模拟连接')
+ if(offline(a))return flash('请先连接素材硬盘')
  songTrim=end===null?[0,a.dur]:[at,end]
  musicNow=v;musicDock(v,at,true)
 }
@@ -205,7 +205,7 @@ function musicAction(cmd,x,z){
  case 'oxRights':return rightsForm(find(+x))
  case 'oxPath':{
  const a=find(+x),p=DATA.audio.find(t=>t[0]===a.v)
- const path=(a.root==='口播伴奏'?'/Volumes/Media/Camera/旅行项目/口播伴奏/':'/Volumes/Media/AI/音乐素材/')+p[2]
+ const path=DATA.musicRoots[a.root]+'/'+p[2]
  return navigator.clipboard.writeText(path).then(()=>flash('已复制原文件路径')).catch(()=>popup('原文件路径',esc(path)))}
  }
 }
