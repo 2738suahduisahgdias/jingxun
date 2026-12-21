@@ -55,6 +55,8 @@ agent.parent.mkdir(exist_ok=True)
 log=home/'Library/Logs/Jingxun.log'
 log.parent.mkdir(exist_ok=True)
 env={'PATH':os.environ['PATH']}
+for key in ('JX_LL8_DIR','JX_OUTPUTS_ROOT','JX_DOWNLOADS_ROOT','JX_EXPORT_ROOT'):
+ if os.environ.get(key):env[key]=os.environ[key]
 cfg=dict(Label=label,RunAtLoad=True,KeepAlive=True,ThrottleInterval=15,EnvironmentVariables=env,
  ProgramArguments=[py,'-E','-s','-B',str(target/'demo_server.py')],WorkingDirectory=str(target),
  StandardErrorPath=str(log),Umask=63)
